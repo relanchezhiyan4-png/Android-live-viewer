@@ -1,90 +1,58 @@
 
-     style.css 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+
+const support = document.getElementById("support");
+const shareBtn = document.getElementById("shareBtn");
+const stopBtn = document.getElementById("stopBtn");
+const preview = document.getElementById("preview");
+const message = document.getElementById("message");
+
+let screenStream = null;
+
+if (!window.isSecureContext) {
+    support.textContent = "HTTPS connection required.";
+} else if (
+    navigator.mediaDevices &&
+    navigator.mediaDevices.getDisplayMedia
+) {
+    support.textContent = "Screen sharing API detected.";
+} else {
+    support.textContent =
+        "Screen sharing is not supported in this browser.";
 }
 
-body {
-    background: #101827;
-    color: white;
-    font-family: Arial, sans-serif;
+shareBtn.addEventListener("click", async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+        message.textContent = "Browser does not support screen sharing.";
+        return;
+    }
+
+    try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: false
+        });
+
+        preview.srcObject = screenStream;
+        message.textContent = "Screen sharing active.";
+
+        screenStream.getVideoTracks()[0].addEventListener(
+            "ended", stopSharing
+        );
+
+    } catch (error) {
+        message.textContent = "Sharing cancelled or unavailable.";
+        console.error(error);
+    }
+});
+
+function stopSharing() {
+    if (screenStream) {
+        screenStream.getTracks().forEach(track => track.stop());
+        screenStream = null;
+    }
+
+    preview.srcObject = null;
+    message.textContent = "Screen sharing stopped.";
 }
 
-header {
-    background: #182438;
-    padding: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-#status {
-    color: #ff6464;
-}
-
-main {
-    max-width: 950px;
-    margin: 40px auto;
-    padding: 20px;
-}
-
-.viewer, .device {
-    background: #1b293d;
-    padding: 25px;
-    border-radius: 12px;
-    margin-bottom: 25px;
-}
-
-.screen {
-    height: 400px;
-    background: #080d16;
-    border: 2px solid #34445b;
-    border-radius: 10px;
-    margin: 20px 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
-}
-
-video {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-#placeholder {
-    position: absolute;
-    color: #aab5c5;
-}
-
-.controls {
-    display: flex;
-    gap: 15px;
-}
-
-button {
-    padding: 12px 25px;
-    border: none;
-    border-radius: 7px;
-    cursor: pointer;
-    background: #2878e8;
-    color: white;
-    font-size: 15px;
-}
-
-#stopBtn {
-    background: #d94343;
-}
-
-button:hover {
-    opacity: 0.85;
-}
-
-.device p {
-    margin-top: 15px;
-    color: #bdc8d8;
-}
+stopBtn.addEventListener("click", stopSharing);
